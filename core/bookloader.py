@@ -1003,7 +1003,7 @@ class BasePandataLoader(object):
                 if edition:
                     contentfile, fmt = loader.load_ebookfile(url, key)
                     if contentfile and fmt == key:
-                        contentfile_name = '/loaded/ebook_{}.{}'.format(edition.id, key)
+                        contentfile_name = 'loaded/ebook_{}.{}'.format(edition.id, key)
                         path = default_storage.save(contentfile_name, contentfile)
                         ebf = models.EbookFile.objects.create(
                             format=key,
