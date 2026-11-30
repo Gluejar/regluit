@@ -131,7 +131,7 @@ class EditionForm(forms.ModelForm):
     def __init__(self,  *args, **kwargs):
         super(EditionForm, self).__init__(*args, **kwargs)
         self.relators = []
-        if self.instance:
+        if self.instance.pk:
             for relator in self.instance.relators.all():
                 select = forms.Select(choices=CREATOR_RELATIONS).render(
                     'change_relator_%s' % relator.id,
