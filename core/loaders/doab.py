@@ -61,7 +61,7 @@ def store_doab_cover(doab_id, redo=False):
     if not doab_id:
         return (None, False)
 
-    cover_file_name = '/doab/%s' % doab_id
+    cover_file_name = 'doab/%s' % doab_id
 
     # if we don't want to redo and the cover exists, return the URL of the cover
 

@@ -156,7 +156,7 @@ ul.fancytree-container {
         {% endfor %}
         </ul>
         {% endif %}
-        {% if edition.identifiers.all %}
+        {% if edition.pk and edition.identifiers.all %}
         <p><b>For the Edition:</b></p>
         <ul class="bullets">
         {% for ident in edition.identifiers.all %}
