@@ -14,7 +14,6 @@ import requests
 # django imports
 
 from django.conf import settings
-from django.core.files.storage import default_storage
 from django.db import IntegrityError
 from django.db.models import Sum
 from django.forms import ValidationError
@@ -1004,7 +1003,6 @@ class BasePandataLoader(object):
                     contentfile, fmt = loader.load_ebookfile(url, key)
                     if contentfile and fmt == key:
                         contentfile_name = 'loaded/ebook_{}.{}'.format(edition.id, key)
-                        path = default_storage.save(contentfile_name, contentfile)
                         ebf = models.EbookFile.objects.create(
                             format=key,
                             edition=edition,

@@ -1,6 +1,7 @@
 """Regression test for #1331: load_ebooks() must not hand Django's storage a
 name with a leading slash. Django's Storage.save rejects absolute names with
 SuspiciousFileOperation ("Detected path traversal attempt")."""
+import os
 import tempfile
 from unittest import mock
 
@@ -28,7 +29,13 @@ class LoadEbooksFilenameTests(TestCase):
                 mock.patch('regluit.core.bookloader.loader.load_ebookfile', return_value=fake):
             BasePandataLoader('https://example.org/').load_ebooks(metadata, edition)
 
-        ebf = EbookFile.objects.get(edition=edition)
+            ebf = EbookFile.objects.get(edition=edition)
+            # The file the EbookFile points at exists, and it is the only file
+            # written (no orphaned copy under loaded/).
+            self.assertTrue(ebf.file.storage.exists(ebf.file.name))
+            written = [os.path.join(d, f) for d, _, fs in os.walk(media_root) for f in fs]
+            self.assertEqual(len(written), 1, written)
+
         self.assertEqual(ebf.format, 'pdf')
         self.assertTrue(ebf.file.name.endswith('.pdf'))
         ebook = Ebook.objects.get(edition=edition)
