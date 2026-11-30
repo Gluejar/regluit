@@ -21,7 +21,7 @@ cryptography==41.0.7; python_version >= '3.7'
 cssselect2==0.7.0; python_version >= '3.7'
 defusedxml==0.8.0rc2; python_version >= '3.6'
 distlib==0.3.8
-django==5.2.15
+django==5.2.19
 django-ckeditor==6.7.3
 nh3==0.3.6  # server-side HTML sanitization of CKEditor rich text (security-private#26)
 django-el-pagination==4.1.2
