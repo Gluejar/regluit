@@ -354,7 +354,7 @@ def edit_edition(request, work_id, edition_id, by=None):
                 cover_file = form.cleaned_data.get("coverfile", None)
                 if cover_file:
                     # save it
-                    cover_file_name = '/Users/%s/covers/%s/%s' % (
+                    cover_file_name = 'Users/%s/covers/%s/%s' % (
                         request.user.username,
                         edition.pk,
                         cover_file.name

@@ -18,7 +18,7 @@ AVATARS = (NO_AVATAR, GRAVATAR, TWITTER, PRIVATETAR)
 logger = logging.getLogger(__name__)
 
 def pic_storage_url(user, backend, url):
-    pic_file_name = '/pic/{}/{}'.format(backend, user)
+    pic_file_name = 'pic/{}/{}'.format(backend, user)
     # download cover image to cover_file
     try:
         r = requests.get(url)
