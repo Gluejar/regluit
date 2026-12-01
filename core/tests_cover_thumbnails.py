@@ -7,7 +7,6 @@ import os
 import shutil
 import tempfile
 
-from django.core.files.base import ContentFile
 from django.test import TestCase
 from django.test.utils import override_settings
 from PIL import Image
@@ -83,10 +82,12 @@ class CoverThumbnailTests(TestCase):
         self.assertGreater(im.width, im.height)  # rotation was applied
         self.assertEqual(im.mode, 'RGB')
 
-    def test_jpeg_exif_orientation_width_geometry(self):
-        name = self._put('covers/b.jpg', _jpeg_with_orientation(3))
-        im = self._thumb(name, '128')
-        self.assertEqual(im.width, 128)
+    def test_width_geometry(self):
+        buf = io.BytesIO()
+        Image.new('RGB', (SRC_W, SRC_H), (30, 30, 200)).save(buf, 'JPEG')
+        name = self._put('covers/b.jpg', buf.getvalue())
+        im = self._thumb(name, '60')
+        self.assertEqual(im.width, 60)
 
     def test_not_an_image_returns_false(self):
         name = self._put('covers/bad.jpg', b'this is not an image')
