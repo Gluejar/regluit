@@ -385,6 +385,18 @@ def acks(request, work):
 
 @log_time
 def work(request, work_id, action='display'):
+    if action == 'display' and request.method in ('GET', 'HEAD') and 'tab' in request.GET:
+        # ?tab= shows the same page with another tab open, so it doubled the
+        # number of book URLs that crawlers fetch. Nothing links to it now;
+        # answer the old addresses cheaply, before any database work.
+        params = request.GET.copy()
+        tab = params.pop('tab')[-1]
+        url = reverse('work', kwargs={'work_id': work_id})
+        if params:
+            url += '?' + params.urlencode()
+        if tab in ('3', '4'):
+            url += '#tab-' + tab
+        return HttpResponsePermanentRedirect(url)
     work = safe_get_work(work_id)
     alert = ''
     if request.method == "HEAD":
