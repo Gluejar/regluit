@@ -23,6 +23,15 @@ _illegal_xml_chars_RE = re.compile('[%s]' % ''.join(_illegal_ranges))
 
 _ends_in_num = re.compile(r'\W*\d+$')
 
+# The database's text columns are utf8mb3, which cannot hold characters above
+# U+FFFF (emoji and decorative letters, mostly). MySQL refuses to compare them
+# with one, so a search containing one was a 500. Nothing stored can match
+# them: drop them before searching. (#1288)
+_four_byte_chars_RE = re.compile('[\U00010000-\U0010FFFF]')
+
+def strip_four_byte_chars(s):
+    return _four_byte_chars_RE.sub('', s)
+
 def remove_badxml(s):
     return _illegal_xml_chars_RE.sub('', s)
 

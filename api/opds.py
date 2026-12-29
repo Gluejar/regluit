@@ -217,7 +217,11 @@ class Facet:
     description = ''
 
     def feed(self, page=None, order_by='newest'):
-        self.works = self.works.order_by(*facets.get_order_by(order_by))
+        if has_search_facet(getattr(self, 'facet_object', None)):
+            ordering = facets.get_search_order_by(order_by)
+        else:
+            ordering = facets.get_order_by(order_by)
+        self.works = self.works.order_by(*ordering)
         return opds_feed_for_works(self, page=page, order_by=order_by)
 
     def updated(self):
@@ -350,11 +354,15 @@ def opds_feed_for_works(the_facet, page=None, order_by='newest'):
         except TypeError:
             page = 0
 
-    try:
-        works[10 * page + 10]
+    # SQL-side slice (LIMIT/OFFSET). itertools.islice looked lazy but iterating
+    # a QuerySet runs _fetch_all(): every free work in the catalog (292k+) was
+    # materialized to serve 10 — ~360 MB per request, the memory high-water
+    # behind #1078/#1189 under OPDS crawler traffic.
+    # The 11th work says whether there is a next page, so the query runs once,
+    # not twice (#1265).
+    works = list(works[10 * page:10 * page + 11])
+    if len(works) > 10:
         yield navlink('next', feed_path, page+1, order_by, title="Next 10").prettify()
-    except IndexError:
-        pass
 
     # sort facets
     yield navlink(FACET_RELATION, feed_path, None, 'popular', group="Order",
@@ -373,15 +381,10 @@ def opds_feed_for_works(the_facet, page=None, order_by='newest'):
                               None, order_by, group=other_group.title,
                               title=facet_object.title).prettify()
 
-    # SQL-side slice (LIMIT/OFFSET). itertools.islice looked lazy but iterating
-    # a QuerySet runs _fetch_all(): every free work in the catalog (292k+) was
-    # materialized to serve 10 — ~360 MB per request, the memory high-water
-    # behind #1078/#1189 under OPDS crawler traffic.
-    works = works[10 * page:10 * page + 10]
     if page > 0:
         yield navlink('previous', feed_path, page-1, order_by, title="Previous 10").prettify()
 
-    for work in works:
+    for work in works[:10]:
         yield work_node(work, facet=the_facet.facet_object).prettify()
 
     yield '''</feed>
