@@ -259,6 +259,16 @@ class SearchFacetQueryTests(TestCase):
         self.assertEqual(self.matches('s.zebra/pdf'), [pdf.pk])
         self.assertEqual(self.matches('pdf/s.zebra'), [pdf.pk])
 
+    def test_author_and_format_may_be_on_different_editions(self):
+        work = self.make_work('Fifth Book', fmt='pdf')
+        other = models.Edition.objects.create(title='Fifth Book', work=work)
+        other.add_author('Zebra, Dan')
+        self.assertEqual(self.matches('s.zebra/pdf'), [work.pk])
+        self.assertEqual(self.matches('pdf/s.zebra'), [work.pk])
+
+    def test_spaces_around_the_term_are_ignored(self):
+        self.assertEqual(self.matches('s. zebra '), self.matches('s.zebra'))
+
     def test_characters_the_database_cannot_hold_are_dropped(self):
         self.assertEqual(self.matches('s.zebra \U0001F993'), self.matches('s.zebra'))
         for feed in ('opds', 'opdsjson'):
@@ -295,8 +305,8 @@ class SearchFacetQueryTests(TestCase):
         for feed in ('opds', 'opdsjson'):
             with CaptureQueriesContext(connection) as queries:
                 self.client.get('/api/%s/s.zebra/' % feed)
-            searches = [q for q in queries.captured_queries if 'zebra' in q['sql'].lower()
-                        and 'core_work_subjects' not in q['sql'] and ' LIKE ' in q['sql'].upper()]
+            searches = [q for q in queries.captured_queries
+                        if 'zebra' in q['sql'].lower() and ' LIKE ' in q['sql'].upper()]
             self.assertEqual(len(searches), 1, feed)
 
 class AllowedRepoTests(TestCase):
