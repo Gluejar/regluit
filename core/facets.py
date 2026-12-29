@@ -1,8 +1,9 @@
 from django.apps import apps
 from django.contrib.auth.models import User
-from django.db.models import Q
+from django.db.models import F, Q
 from regluit.core import cc
 from regluit.core.parameters import MAX_FACETS, ORDER_BY_KEYS
+from regluit.utils.text import strip_four_byte_chars
 
 class BaseFacet(object):
     facet_name = 'all'
@@ -286,10 +287,22 @@ class SearchFacetGroup(FacetGroup):
                 # facet_names of the form 's.SUBJECT' and SUBJECT is therefore the 3rd character on
                 self.term=self.facet_name[2:]
             def get_query_set(self):
+                term = strip_four_byte_chars(self.term).strip()
+                if not term:
+                    # an empty term would match every work
+                    return self._get_query_set().none()
+                # Subqueries, not joins: OR-ing across the edition, author and
+                # subject joins made MySQL scan the whole free catalog (11 s to
+                # over 60 s a search). As subqueries, the author and subject
+                # matches are each looked up once. (#1265)
+                Edition = apps.get_model('core', 'Edition')
+                work_subjects = self.model.subjects.through
                 return self._get_query_set().filter(
-                    Q(title__icontains=self.term) |
-                    Q(editions__authors__name__icontains=self.term) |
-                    Q(subjects__name__iexact=self.term)
+                    Q(title__icontains=term) |
+                    Q(pk__in=Edition.objects.filter(
+                        authors__name__icontains=term).values('work_id')) |
+                    Q(pk__in=work_subjects.objects.filter(
+                        subject__name__iexact=term).values('work_id'))
                 )
                  
             def template(self):
@@ -428,3 +441,12 @@ def get_facet_object(facet_path):
 def get_order_by(order_by_key):
     # return the args to use as arguments for order_by
     return ORDER_BY_KEYS.get(order_by_key,'')
+
+def get_search_order_by(order_by_key):
+    # Like get_order_by, for search facets. Given a plain num_wishes sort with
+    # a LIMIT, MySQL walks the num_wishes index through every work, free or
+    # not, until it has a page of matches: 7-8 s when there are few. Sorting
+    # on an expression rules that index out; the order is the same. (#1265)
+    if order_by_key == 'popular':
+        return [(F('num_wishes') + 0).desc()]
+    return get_order_by(order_by_key)

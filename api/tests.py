@@ -24,6 +24,7 @@ regluit imports
 import regluit.core.isbn
 
 from regluit.core import models
+from regluit.core.facets import get_facet_object
 from regluit.api import models as apimodels
 
 class ApiTests(TestCase):
@@ -211,6 +212,92 @@ class SearchFeedGuardTests(TestCase):
             cursor.execute("SELECT @@SESSION.max_execution_time, @@GLOBAL.max_execution_time")
             session_value, global_value = cursor.fetchone()
         self.assertEqual(session_value, global_value)
+
+class SearchFacetQueryTests(TestCase):
+    """What an OPDS search (s.TERM) matches, and how many queries it takes (#1265)."""
+    fixtures = ['initial_data.json']
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.by_title = cls.make_work('Zebra Crossing')
+        cls.by_author = cls.make_work('Another Book', author='Zebra, Alice')
+        cls.by_subject = cls.make_work('Third Book', subject='zebra')
+        # subjects match whole, not in part
+        cls.partial_subject = cls.make_work('Fourth Book', subject='zebra finches')
+        cls.not_free = cls.make_work('Zebra Not Free', free=False)
+        # matches three ways, through two editions: must appear once
+        cls.many_ways = cls.make_work('Zebra Again', author='Zebra, Bob', subject='Zebra')
+        second = models.Edition.objects.create(title='Zebra Again', work=cls.many_ways)
+        second.add_author('Zebra, Carol')
+
+    @staticmethod
+    def make_work(title, author=None, subject=None, free=True, fmt='epub'):
+        work = models.Work.objects.create(title=title, language='en')
+        edition = models.Edition.objects.create(title=title, work=work)
+        if author:
+            edition.add_author(author)
+        if subject:
+            models.Subject.objects.get_or_create(name__iexact=subject,
+                                                 defaults={'name': subject})[0].works.add(work)
+        if free:
+            models.Ebook.objects.create(edition=edition, url='http://example.org/%s' % work.pk,
+                                        format=fmt, rights='CC BY')
+        models.Work.objects.filter(pk=work.pk).update(is_free=free)
+        return work
+
+    @staticmethod
+    def matches(path):
+        return list(get_facet_object(path).get_query_set().distinct()
+                    .order_by('pk').values_list('pk', flat=True))
+
+    def test_matches_title_author_and_whole_subject_once_each(self):
+        expected = [w.pk for w in (self.by_title, self.by_author, self.by_subject, self.many_ways)]
+        self.assertEqual(self.matches('s.zebra'), expected)
+
+    def test_combined_with_a_format(self):
+        pdf = self.make_work('Zebra in PDF', fmt='pdf')
+        self.assertEqual(self.matches('s.zebra/pdf'), [pdf.pk])
+        self.assertEqual(self.matches('pdf/s.zebra'), [pdf.pk])
+
+    def test_characters_the_database_cannot_hold_are_dropped(self):
+        self.assertEqual(self.matches('s.zebra \U0001F993'), self.matches('s.zebra'))
+        for feed in ('opds', 'opdsjson'):
+            r = self.client.get('/api/%s/s.zebra \U0001F993/' % feed)
+            self.assertEqual(r.status_code, 200)
+
+    def test_popular_search_is_ranked_by_wishes(self):
+        for wishes, work in enumerate((self.by_subject, self.by_title, self.many_ways)):
+            models.Work.objects.filter(pk=work.pk).update(num_wishes=wishes + 1)
+        ranked = [self.many_ways, self.by_title, self.by_subject, self.by_author]
+        for feed in ('opds', 'opdsjson'):
+            body = self.client.get('/api/%s/s.zebra/?order_by=popular' % feed).content.decode()
+            places = [body.index(work.title) for work in ranked]
+            self.assertEqual(places, sorted(places), feed)
+
+    def test_an_empty_search_matches_nothing(self):
+        for path in ('s.', 's. ', 's.\U0001F993'):
+            self.assertEqual(self.matches(path), [])
+
+    def test_next_link_only_when_there_are_more(self):
+        def body(page):
+            return self.client.get('/api/opds/s.giraffe/?page=%s' % page).content.decode()
+        for n in range(10):
+            self.make_work('Giraffe %s' % n)
+        self.assertEqual(body(0).count('<entry>'), 10)
+        self.assertNotIn('Next 10', body(0))
+        self.make_work('Giraffe 10')
+        self.assertEqual(body(0).count('<entry>'), 10)
+        self.assertIn('Next 10', body(0))
+        self.assertEqual(body(1).count('<entry>'), 1)
+        self.assertNotIn('Next 10', body(1))
+
+    def test_each_feed_runs_the_search_once(self):
+        for feed in ('opds', 'opdsjson'):
+            with CaptureQueriesContext(connection) as queries:
+                self.client.get('/api/%s/s.zebra/' % feed)
+            searches = [q for q in queries.captured_queries if 'zebra' in q['sql'].lower()
+                        and 'core_work_subjects' not in q['sql'] and ' LIKE ' in q['sql'].upper()]
+            self.assertEqual(len(searches), 1, feed)
 
 class AllowedRepoTests(TestCase):
     def setUp(self):
