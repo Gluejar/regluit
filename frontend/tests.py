@@ -5,6 +5,7 @@ from unittest import mock
 
 #django imports
 from django.contrib.auth.models import User
+from django.template.loader import render_to_string
 from django.test import TestCase
 from django.test.client import Client
 
@@ -36,6 +37,63 @@ class WishlistTests(TestCase):
         r = self.client.post("/wishlist/", {"remove_work_id": wished.id},
                 HTTP_X_REQUESTED_WITH="XMLHttpRequest")
         self.assertEqual(self.user.wishlist.works.all().count(), 0)
+
+class WorkTabUrlTests(TestCase):
+    """Each book page has one URL.
+
+    /work/<id>/?tab=3 rendered the whole page again with another tab open, and
+    every "Faved by" link pointed to it, so crawlers fetched books twice. Tabs
+    are now named in the fragment, which crawlers ignore.
+    """
+
+    def setUp(self):
+        self.work = Work.objects.create(title="tabbed work", language='en')
+        self.url = "/work/{}/".format(self.work.id)
+
+    def test_old_tab_urls_redirect_to_the_book_page(self):
+        for query, target in (("tab=1", self.url),
+                              ("tab=2", self.url),
+                              ("tab=3", self.url + "#tab-3"),
+                              ("tab=4", self.url + "#tab-4"),
+                              ("tab=", self.url),
+                              ("tab=3%22", self.url),
+                              ("tab=//evil.example.com", self.url),
+                              ("tab=3&utm_source=x", self.url + "?utm_source=x#tab-3")):
+            for method in (Client().get, Client().head):
+                r = method(self.url + "?" + query)
+                self.assertEqual(r.status_code, 301, query)
+                self.assertEqual(r["Location"], target, query)
+
+    def test_redirect_makes_no_database_queries(self):
+        client = Client()
+        with self.assertNumQueries(0):
+            client.get(self.url + "?tab=3")
+
+    def test_redirect_lands_on_the_page(self):
+        r = Client().get(self.url + "?tab=3", follow=True)
+        self.assertEqual(r.redirect_chain, [(self.url + "#tab-3", 301)])
+        self.assertEqual(r.status_code, 200)
+
+    def test_missing_work_still_404s(self):
+        r = Client().get("/work/999999999/?tab=3", follow=True)
+        self.assertEqual(r.status_code, 404)
+
+    def test_other_requests_are_left_alone(self):
+        self.assertEqual(Client().get(self.url).status_code, 200)
+        self.assertEqual(Client().get(self.url + "?utm_source=x").status_code, 200)
+        self.assertEqual(Client().get(self.url + "editions/?tab=3").status_code, 200)
+        self.assertNotEqual(Client().post(self.url + "?tab=3").status_code, 301)
+
+    def test_faves_link_does_not_make_a_second_url(self):
+        html = render_to_string("num_wishes.html",
+                                {'work': self.work, 'workid': self.work.id})
+        self.assertIn('href="{}#tab-3"'.format(self.url), html)
+        self.assertNotIn("?tab=", html)
+
+    def test_book_pages_do_not_link_to_tab_urls(self):
+        for path in (self.url, self.url + "editions/"):
+            self.assertNotIn("?tab=", str(Client().get(path).content, 'utf-8'))
+
 
 class RhPageTests(TestCase):
 

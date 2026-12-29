@@ -57,6 +57,15 @@ $j(document).ready(function(){
         tabId1.hide(200);
         tabId4.hide(200);
     });
+    // Open the tab named in the address, e.g. /work/1/#tab-3. The tab is in the
+    // fragment, not a ?tab= query, so that each book has one URL for crawlers.
+    var wanted = /^#tab-([134])$/.exec(window.location.hash);
+    if (wanted && $j('#tabs-' + wanted[1]).length) {
+        tabs.find('.active').removeClass('active');
+        tabs.find('li.tabs' + wanted[1]).addClass('active');
+        contentBlockContent.find('div.active').removeClass('active');
+        $j('#tabs-' + wanted[1]).addClass('active');
+    }
     $j('.show_supporter_contact_form').click(function(){
         if ($j(this).parents(".work_supporter_wide").next().html() == ''){
             $j('div.supporter_contact_form').html('').hide();
