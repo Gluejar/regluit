@@ -38,7 +38,7 @@
 {% block extra_js %}
 <script type="text/javascript" src="{{ jquery_ui_home }}"></script>
 <script type="text/javascript" src="/static/js/wishlist.js"></script>
-<script type="text/javascript" src="/static/js/tabs4.js"></script>
+<script type="text/javascript" src="/static/js/tabs4.js?v=2"></script>
 <script type="text/javascript" src="/static/js/widgets.js"></script>
 <script type="text/javascript" src="/static/js/counter.js"></script>
 <script type="text/javascript" src="/static/js/embed.js"></script>
@@ -250,8 +250,8 @@
                         {% if action == 'editions' %}
                         <div class="content-block-heading" id="tabs">
                             <ul class="tabs">
-                                <li class="tabs1"><a href="{% url 'work' work.id %}?tab=1">{% if status == 'ACTIVE' %}Campaign{% else %}Description{% endif %}</a></li>
-                                <li class="tabs3" id="supporters"><a href="{% url 'work' work.id %}?tab=3">Ungluers {% if wishers > 0 %}<br />({{ wishers }}){% endif %}</a></li>
+                                <li class="tabs1"><a href="{% url 'work' work.id %}">{% if status == 'ACTIVE' %}Campaign{% else %}Description{% endif %}</a></li>
+                                <li class="tabs3" id="supporters"><a href="{% url 'work' work.id %}#tab-3">Ungluers {% if wishers > 0 %}<br />({{ wishers }}){% endif %}</a></li>
                                 <li class="tabs4 active"><a href="#">Editions</a></li>
                             </ul>
                         </div>

@@ -179,7 +179,11 @@ class Facet:
     description = ''
 
     def feed(self, page=None, order_by='newest'):
-        self.works = self.works.order_by(*facets.get_order_by(order_by))
+        if has_search_facet(getattr(self, 'facet_object', None)):
+            ordering = facets.get_search_order_by(order_by)
+        else:
+            ordering = facets.get_order_by(order_by)
+        self.works = self.works.order_by(*ordering)
         return opds_feed_for_works(self, page=page, order_by=order_by)
 
     def updated(self):
@@ -257,12 +261,12 @@ def opds_feed_for_works(the_facet, page=None, order_by='newest'):
                    title="First {}".format(books_per_page))
 
     # next link
-    try:
-        works[books_per_page * page + books_per_page]
+    # SQL-side slice (LIMIT/OFFSET), not islice, and one extra work instead of
+    # a second query — see api/opds.py / #1189, #1265.
+    works = list(works[books_per_page * page:books_per_page * page + books_per_page + 1])
+    if len(works) > books_per_page:
         append_navlink(links, 'next', feed_path, page+1, order_by,
                        title="Next {}".format(books_per_page))
-    except IndexError:
-        pass
 
     # sort facets
     append_navlink(links, FACET_RELATION, feed_path, None, 'popular', group="Order",
@@ -280,8 +284,6 @@ def opds_feed_for_works(the_facet, page=None, order_by='newest'):
                     group=other_group.title, title=facet_object.title
                 )
 
-    # SQL-side slice (LIMIT/OFFSET), not islice — see api/opds.py / #1189.
-    works = works[books_per_page * page:books_per_page * page + books_per_page]
     if page > 0:
         append_navlink(links, 'previous', feed_path, page-1, order_by,
                        title="Previous {}".format(books_per_page))
@@ -294,7 +296,7 @@ def opds_feed_for_works(the_facet, page=None, order_by='newest'):
 [
 """
 
-    for work in works:
+    for work in works[:books_per_page]:
         node = work_node(work, facet=the_facet.facet_object)
         yield json.dumps(node, indent=2) + ',\r'
     yield '\r]\r}'

@@ -2,7 +2,6 @@
 external library imports
 '''
 import functools
-import re
 import sys
 import json
 import logging
@@ -125,6 +124,7 @@ from regluit.libraryauth.views import Authenticator, superlogin, login_user
 from regluit.libraryauth.models import Library
 from regluit.marc.views import qs_marc_records
 from regluit.utils.localdatetime import date_today
+from regluit.utils.text import strip_four_byte_chars
 
 from .bibedit import edit_edition, user_can_edit_work, safe_get_work, get_edition
 from .rh_views import campaign_results, claim, manage_campaign, rh_admin, RHAgree, rh_tools
@@ -385,6 +385,18 @@ def acks(request, work):
 
 @log_time
 def work(request, work_id, action='display'):
+    if action == 'display' and request.method in ('GET', 'HEAD') and 'tab' in request.GET:
+        # ?tab= shows the same page with another tab open, so it doubled the
+        # number of book URLs that crawlers fetch. Nothing links to it now;
+        # answer the old addresses cheaply, before any database work.
+        params = request.GET.copy()
+        tab = params.pop('tab')[-1]
+        url = reverse('work', kwargs={'work_id': work_id})
+        if params:
+            url += '?' + params.urlencode()
+        if tab in ('3', '4'):
+            url += '#tab-' + tab
+        return HttpResponsePermanentRedirect(url)
     work = safe_get_work(work_id)
     alert = ''
     if request.method == "HEAD":
@@ -1511,8 +1523,6 @@ class ManageAccount(FormView):
         else:
             return render(self.request, self.template_name, self.get_context_data())
 
-FOUR_BYTE_CHARS = re.compile('[\U00010000-\U0010FFFF]')
-
 def search(request):
     """
     request params 
@@ -1531,10 +1541,7 @@ def search(request):
                      
     
     """
-    # The text columns are utf8mb3, which cannot hold characters above U+FFFF
-    # (emoji, mostly). MySQL refuses to compare them with one, so a query
-    # containing one was a 500. Nothing stored can match them: drop them. (#1288)
-    q = FOUR_BYTE_CHARS.sub('', request.GET.get('q', '')).strip()
+    q = strip_four_byte_chars(request.GET.get('q', '')).strip()
     ty = request.GET.get('ty', 'g')  # ge= 'general, au= 'author'
     # Google Books lookups are only for visitors who passed the Turnstile check
     # on the search form. A plain link (the author links on book pages, a
