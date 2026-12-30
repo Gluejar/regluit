@@ -20,7 +20,6 @@ confusable-homoglyphs==3.2.0
 cryptography==41.0.7; python_version >= '3.7'
 cssselect2==0.7.0; python_version >= '3.7'
 defusedxml==0.8.0rc2; python_version >= '3.6'
-distlib==0.3.8
 django==5.2.19
 django-ckeditor==6.7.3
 nh3==0.3.6  # server-side HTML sanitization of CKEditor rich text (security-private#26)
@@ -36,20 +35,15 @@ django-sass-processor==1.4.2
 django-selectable==1.5.0
 django-storages==1.14.6
 docopt==0.6.2
-filelock==3.13.1; python_version >= '3.8'
-gitdb==4.0.11; python_version >= '3.7'
 github3.py==4.0.1; python_version >= '3.7'
-gitpython==3.1.40; python_version >= '3.7'
 html5lib==1.1; python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2, 3.3, 3.4'
-idna==3.6; python_version >= '3.5'
+idna==3.22; python_version >= '3.10'
 isodate==0.6.1
-jinja2==3.1.2; python_version >= '3.7'
 jmespath==0.10.0; python_version >= '2.6' and python_version not in '3.0, 3.1, 3.2, 3.3'
 kombu==5.4.2; python_version >= '3.8'
 lxml==4.9.4; python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2, 3.3, 3.4'
 mailchimp3==3.0.14
-markupsafe==2.1.3; python_version >= '3.7'
-mechanize==0.4.5
+mechanize==0.4.11
 mock==2.0.0
 mysqlclient==1.4.6
 oauthlib==3.2.2; python_version >= '3.6'
@@ -57,20 +51,16 @@ oscrypto==1.3.0
 packaging==23.2; python_version >= '3.7'
 pbr==6.0.0; python_version >= '2.6'
 pillow==13.0.0; python_version >= '3.11'
-platformdirs==4.1.0; python_version >= '3.8'
-pluggy==1.3.0; python_version >= '3.8'
 pycparser==2.21
 pyepub==0.5.0
 pyhanko==0.21.0; python_version >= '3.8'
 pyhanko-certvalidator==0.26.3; python_version >= '3.7'
-pyjwt[crypto]==2.8.0; python_version >= '3.7'
+pyjwt[crypto]==2.15.1; python_version >= '3.9'
 pymarc==4.2.1; python_version >= '3.6'
 -e git+https://github.com/EbookFoundation/pyoai.git@bf709d26ae6e4b34b9b0ca726e0f032d97f0bd38#egg=pyoai
-pyopenssl==23.3.0; python_version >= '3.7'
 pyparsing==3.1.1; python_full_version >= '3.6.8'
 pypdf>=5.0.0
 pypng==0.20220715.0
-pyproject-api==1.6.1; python_version >= '3.8'
 python-bidi==0.4.2
 python-dateutil==2.8.2; python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2, 3.3'
 python3-openid==3.2.0
@@ -87,10 +77,7 @@ risparser==0.4.3
 s3transfer>=0.6.0,<1; python_version >= '3.8'
 selenium==3.141.0
 setuptools>=70.0.0,<71; python_version >= '3.12'
-semver==2.2.0
-sh==2.0.6; python_version < '4.0' and python_full_version >= '3.8.1'
 six==1.16.0; python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2, 3.3'
-smmap==5.0.1; python_version >= '3.7'
 social-auth-app-django==5.4.2
 social-auth-core==4.5.1; python_version >= '3.8'
 sorl-thumbnail==12.11.0; python_version >= '3.4'
@@ -100,15 +87,12 @@ stripe==5.5.0
 svglib==1.5.1; python_version >= '3.7'
 tinycss2==1.2.1; python_version >= '3.7'
 tomli==2.0.1; python_version < '3.11'
-tox==4.11.4; python_version >= '3.8'
-tqdm==4.66.1; python_version >= '3.7'
 typing-extensions==4.9.0; python_version >= '3.8'
 tzlocal==5.2; python_version >= '3.8'
 uritemplate==4.1.1; python_version >= '3.6'
 uritools==4.0.2; python_version >= '3.7'
-urllib3==1.26.18; python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2, 3.3, 3.4, 3.5'
+urllib3==2.8.1; python_version >= '3.10'
 vine==5.1.0; python_version >= '3.6'
-virtualenv==20.25.0; python_version >= '3.7'
 webencodings==0.5.1
 wikipedia==1.4.0
 xhtml2pdf==0.2.15
